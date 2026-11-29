@@ -26,14 +26,19 @@ class MiterCalculator {
     val totalJointAngle: Deci
     val calculation: MiterCalculation
 
-    constructor (leftPieceSize: Deci, rightPieceSize: Deci, totalJointAngle: Deci) {
-        this.leftPieceSize = leftPieceSize
-        this.rightPieceSize = rightPieceSize
+    constructor (totalJointAngle: Deci, leftPieceSize: Deci? = Deci.ONE, rightPieceSize: Deci? = Deci.ONE) {
         this.totalJointAngle = totalJointAngle
-        val biggerPiece = if (leftPieceSize > rightPieceSize) MiterPieceSide.LEFT else MiterPieceSide.RIGHT
-        val biggerPieceSize = if (biggerPiece == MiterPieceSide.LEFT) leftPieceSize else rightPieceSize
+        if (rightPieceSize == null || leftPieceSize == null) {
+            this.leftPieceSize = Deci.ONE
+            this.rightPieceSize = Deci.ONE
+        } else {
+            this.leftPieceSize = leftPieceSize
+            this.rightPieceSize = rightPieceSize
+        }
+        val biggerPiece = if (this.leftPieceSize > this.rightPieceSize) MiterPieceSide.LEFT else MiterPieceSide.RIGHT
+        val biggerPieceSize = if (biggerPiece == MiterPieceSide.LEFT) this.leftPieceSize else this.rightPieceSize
         val smallerPiece = if (biggerPiece == MiterPieceSide.LEFT) MiterPieceSide.RIGHT else MiterPieceSide.LEFT
-        val smallerPieceSize = if (smallerPiece == MiterPieceSide.LEFT) leftPieceSize else rightPieceSize
+        val smallerPieceSize = if (smallerPiece == MiterPieceSide.LEFT) this.leftPieceSize else this.rightPieceSize
         val smallerPieceMiterAngle: Deci
         val biggerPieceMiterAngle: Deci
         val flipBiggerPieceMiter = totalJointAngle > Deci(90) && smallerPieceSize.div(cos(DeciConstants.PI.minus(convertDegreesToRadians(totalJointAngle)))) < biggerPieceSize

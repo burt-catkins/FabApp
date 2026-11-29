@@ -8,5 +8,5 @@ import org.kimplify.deci.Deci
 
 object MiterData {
     val numpadData by mutableStateOf(NumpadData())
-    var calculation by mutableStateOf(MiterCalculator(Deci(1), Deci(1), Deci(90)))
+    var calculation by mutableStateOf(MiterCalculator(totalJointAngle = Deci(90)))
 }

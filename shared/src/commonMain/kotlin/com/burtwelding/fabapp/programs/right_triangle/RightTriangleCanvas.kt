@@ -27,7 +27,7 @@ fun RightTriangleCanvas () {
         val colorDarken = 0.3f
         val colorGray = 0.3f
         val angleHardness = (if (topAngle < bottomAngle) topAngle else bottomAngle).div(Deci(45))
-        val minimumLineThiccness = 6
+        val minimumLineThiccness = 4
         val maximumLineThiccness = 12
         val lineThiccness = (minimumLineThiccness + (maximumLineThiccness - minimumLineThiccness) * angleHardness).toFloat().dp
         val biggestRelativeRadius = 0.5f

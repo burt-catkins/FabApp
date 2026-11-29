@@ -86,49 +86,50 @@ fun RightTriangleInfoPanel () {
                 Box(
                     modifier = modifier
                         .clickable (enabled = operands.size < 2) {
-                            RightTriangleData.numpadData.numpadOutputFunction = { validOutput ->
-                                validInputFunction(validOutput)
-                                if (operands.size == 2) {
-                                    val operandKeys = operands.keys
-                                    val firstOperandType = operandKeys.first()
-                                    val secondOperandType = operandKeys.last()
-                                    fun getOperand (operandType: RightTriangleOperandType) =
-                                        when (operandType) {
-                                            RightTriangleOperandType.RISE -> RightTriangleCalculator.Rise(
-                                                operands[operandType]?.toDeci()
-                                                    ?: error("bruh the operand type is rise but there aint no number")
-                                            )
-                                            RightTriangleOperandType.RUN -> RightTriangleCalculator.Run(
-                                                operands[operandType]?.toDeci()
-                                                    ?: error("bruh the operand type is run but there aint no number")
-                                            )
-                                            RightTriangleOperandType.DIAGONAL -> RightTriangleCalculator.Diagonal(
-                                                operands[operandType]?.toDeci()
-                                                    ?: error("bruh the operand type is diagonal but there aint no number")
-                                            )
-                                            RightTriangleOperandType.TOP_ANGLE -> RightTriangleCalculator.TopAngle(
-                                                operands[operandType]?.toDeci()
-                                                    ?: error("bruh the operand type is top angle but there aint no number")
-                                            )
-                                            RightTriangleOperandType.BOTTOM_ANGLE -> RightTriangleCalculator.BottomAngle(
-                                                operands[operandType]?.toDeci()
-                                                    ?: error("bruh the operand type is bottom angle but there aint no number")
-                                            )
-                                        }
-                                    val calculation = RightTriangleCalculator(
-                                        getOperand(firstOperandType),
-                                        getOperand(secondOperandType)
-                                    ).calculation
-                                    RightTriangleData.calculation = calculation
-                                    numbers[RightTriangleOperandType.RISE] = Number(calculation[RightTriangleOperandType.RISE]?: error("yoooooooo the rise calculation is null!!"))
-                                    numbers[RightTriangleOperandType.RUN] = Number(calculation[RightTriangleOperandType.RUN]?: error("yoooooooo the RUN calculation is null!!"))
-                                    numbers[RightTriangleOperandType.DIAGONAL] = Number(calculation[RightTriangleOperandType.DIAGONAL]?: error("yoooooooo the DIAGONAL calculation is null!!"))
-                                    numbers[RightTriangleOperandType.TOP_ANGLE] = Number(calculation[RightTriangleOperandType.TOP_ANGLE]?: error("yoooooooo the TOP_ANGLE calculation is null!!"))
-                                    numbers[RightTriangleOperandType.BOTTOM_ANGLE] = Number(calculation[RightTriangleOperandType.BOTTOM_ANGLE]?: error("yoooooooo the BOTTOM_ANGLE calculation is null!!"))
-                                }
-                            }
-                            RightTriangleData.numpadData.numpadValidateFunction = validateFunction
-                            RightTriangleData.numpadData.enabled = true
+                            RightTriangleData.numpadData.enable(
+                                outputFunction = { validOutput ->
+                                    validInputFunction(validOutput)
+                                    if (operands.size == 2) {
+                                        val operandKeys = operands.keys
+                                        val firstOperandType = operandKeys.first()
+                                        val secondOperandType = operandKeys.last()
+                                        fun getOperand (operandType: RightTriangleOperandType) =
+                                            when (operandType) {
+                                                RightTriangleOperandType.RISE -> RightTriangleCalculator.Rise(
+                                                    operands[operandType]?.toDeci()
+                                                        ?: error("bruh the operand type is rise but there aint no number")
+                                                )
+                                                RightTriangleOperandType.RUN -> RightTriangleCalculator.Run(
+                                                    operands[operandType]?.toDeci()
+                                                        ?: error("bruh the operand type is run but there aint no number")
+                                                )
+                                                RightTriangleOperandType.DIAGONAL -> RightTriangleCalculator.Diagonal(
+                                                    operands[operandType]?.toDeci()
+                                                        ?: error("bruh the operand type is diagonal but there aint no number")
+                                                )
+                                                RightTriangleOperandType.TOP_ANGLE -> RightTriangleCalculator.TopAngle(
+                                                    operands[operandType]?.toDeci()
+                                                        ?: error("bruh the operand type is top angle but there aint no number")
+                                                )
+                                                RightTriangleOperandType.BOTTOM_ANGLE -> RightTriangleCalculator.BottomAngle(
+                                                    operands[operandType]?.toDeci()
+                                                        ?: error("bruh the operand type is bottom angle but there aint no number")
+                                                )
+                                            }
+                                        val calculation = RightTriangleCalculator(
+                                            getOperand(firstOperandType),
+                                            getOperand(secondOperandType)
+                                        ).calculation
+                                        RightTriangleData.calculation = calculation
+                                        numbers[RightTriangleOperandType.RISE] = Number(calculation[RightTriangleOperandType.RISE]?: error("yoooooooo the rise calculation is null!!"))
+                                        numbers[RightTriangleOperandType.RUN] = Number(calculation[RightTriangleOperandType.RUN]?: error("yoooooooo the RUN calculation is null!!"))
+                                        numbers[RightTriangleOperandType.DIAGONAL] = Number(calculation[RightTriangleOperandType.DIAGONAL]?: error("yoooooooo the DIAGONAL calculation is null!!"))
+                                        numbers[RightTriangleOperandType.TOP_ANGLE] = Number(calculation[RightTriangleOperandType.TOP_ANGLE]?: error("yoooooooo the TOP_ANGLE calculation is null!!"))
+                                        numbers[RightTriangleOperandType.BOTTOM_ANGLE] = Number(calculation[RightTriangleOperandType.BOTTOM_ANGLE]?: error("yoooooooo the BOTTOM_ANGLE calculation is null!!"))
+                                    }
+                                },
+                                validateFunction = validateFunction
+                            )
                         }
                 ) {
                     Column (

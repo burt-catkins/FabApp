@@ -280,9 +280,9 @@ fun Numpad (numpadData: NumpadData) {
                                                 null
                                             else
                                                 Number(number, fraction)
-                                        val inputValidationResult = numpadData.numpadValidateFunction(inputNumber)
+                                        val inputValidationResult = numpadData.validateFunction(inputNumber)
                                         if (inputValidationResult == "") {
-                                            numpadData.numpadOutputFunction(inputNumber)
+                                            numpadData.outputFunction(inputNumber)
                                             close()
                                         } else {
                                             numpadData.error = inputValidationResult

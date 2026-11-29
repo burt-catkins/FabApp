@@ -18,7 +18,7 @@ fun RightTriangle () {
             }
             Box (modifier = Modifier
                 .weight(1.5f)
-                .background(Color(0.12f, 0.12f, 0.12f))
+                .background(Color.Black)
             ) {
                 RightTriangleInfoPanel()
             }

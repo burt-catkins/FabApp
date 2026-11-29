@@ -1,35 +1,41 @@
 package com.burtwelding.fabapp.ui.draw
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.burtwelding.fabapp.Calculator.convertDegreesToRadians
 import deci.operators.div
 import deci.trig.cos
 import deci.trig.sin
 import org.kimplify.deci.Deci
 import org.kimplify.deci.extension.toFloat
+import org.kimplify.deci.math.mod
 
 sealed interface EZCanvasType {
     fun getBounds (): Bounds?
 }
 sealed interface Transformation
-abstract class EZCanvasVector (x: Deci, y: Deci): Vector(x,y), EZCanvasType {
-    override fun getBounds() = Bounds(
-        leftMostCoordinate = Deci.ZERO,
-        rightMostCoordinate = x,
-        bottomMostCoordinate = Deci.ZERO,
-        topMostCoordinate = y
-    )
+abstract class EZCanvasVector (x: Deci, y: Deci): Vector(x,y) {
+//    override fun getBounds() = Bounds(
+//        leftMostCoordinate = Deci.ZERO,
+//        rightMostCoordinate = x,
+//        bottomMostCoordinate = Deci.ZERO,
+//        topMostCoordinate = y
+//    )
 }
-abstract class EZCanvasArc (radius: Deci, center: Vector, startDegrees: Deci, sweepDegrees: Deci): Arc(radius, center, startDegrees, sweepDegrees), EZCanvasType {
+abstract class EZCanvasArc (radius: Deci, center: Vector, startDegrees: Deci, sweepDegrees: Deci): Arc(radius = radius, center = center, startDegrees = startDegrees, sweepDegrees = sweepDegrees), EZCanvasType {
     private fun getLeftmostDegree () =
         if (withinArcRange(Deci(180)))
             Deci(180)
@@ -39,13 +45,13 @@ abstract class EZCanvasArc (radius: Deci, center: Vector, startDegrees: Deci, sw
                 if (angle1 < Deci(180))
                     angle1
                 else
-                    Deci(180) - (angle1 % Deci(180))
+                    Deci(180) - (angle1.mod(Deci(180)))
             val angle2 = this.startDegrees + this.sweepDegrees
             val angle2x =
                 if (angle2 < Deci(180))
                     angle2
                 else
-                    Deci(180) - (angle2 % Deci(180))
+                    Deci(180) - (angle2.mod(Deci(180)))
             if (angle1x > angle2x) angle1 else angle2
         }
     private fun getRightmostDegree () =
@@ -57,13 +63,13 @@ abstract class EZCanvasArc (radius: Deci, center: Vector, startDegrees: Deci, sw
                 if (angle1 < Deci(180))
                     angle1
                 else
-                    Deci(180) - (angle1 % Deci(180))
+                    Deci(180) - (angle1.mod(Deci(180)))
             val angle2 = this.startDegrees + this.sweepDegrees
             val angle2x =
                 if (angle2 < Deci(180))
                     angle2
                 else
-                    Deci(180) - (angle2 % Deci(180))
+                    Deci(180) - (angle2.mod(Deci(180)))
             if (angle1x < angle2x) angle1 else angle2
         }
     private fun getTopMostDegree () =
@@ -75,13 +81,13 @@ abstract class EZCanvasArc (radius: Deci, center: Vector, startDegrees: Deci, sw
                 if (angle1 < Deci(180))
                     angle1
                 else
-                    Deci(180) - (angle1 % Deci(180))
+                    Deci(180) - (angle1.mod(Deci(180)))
             val angle2 = this.startDegrees + this.sweepDegrees + Deci(90)
             val angle2y =
                 if (angle2 < Deci(180))
                     angle2
                 else
-                    Deci(180) - (angle2 % Deci(180))
+                    Deci(180) - (angle2.mod(Deci(180)))
             (if (angle1y > angle2y) angle1 else angle2) - Deci(90)
         }
     private fun getBottomMostDegree () =
@@ -93,13 +99,13 @@ abstract class EZCanvasArc (radius: Deci, center: Vector, startDegrees: Deci, sw
                 if (angle1 < Deci(180))
                     angle1
                 else
-                    Deci(180) - (angle1 % Deci(180))
+                    Deci(180) - (angle1.mod(Deci(180)))
             val angle2 = this.startDegrees + this.sweepDegrees + Deci(90)
             val angle2y =
                 if (angle2 < Deci(180))
                     angle2
                 else
-                    Deci(180) - (angle2 % Deci(180))
+                    Deci(180) - (angle2.mod(Deci(180)))
             (if (angle1y < angle2y) angle1 else angle2) - Deci(90)
         }
     // TODO: TEST THIS SHIT!!!
@@ -110,7 +116,7 @@ abstract class EZCanvasArc (radius: Deci, center: Vector, startDegrees: Deci, sw
         rightMostCoordinate = cos(convertDegreesToRadians(getRightmostDegree())).times(this.radius)
     )
 }
-data class Rotate (val degrees: Deci, val about: Vector): Transformation
+data class Rotate (val degrees: Deci): Transformation
 data class Translate (val to: Vector): Transformation
 data class Bounds (
     val topMostCoordinate: Deci,
@@ -118,15 +124,15 @@ data class Bounds (
     val leftMostCoordinate: Deci,
     val rightMostCoordinate: Deci
 )
-abstract class Polygon: EZCanvasType {
-    var polygonPath: List<EZCanvasVector>
-    var translation = Vector(Deci.ZERO,Deci.ZERO)
-    constructor (polygonPath: List<EZCanvasVector>, transformations: List<Transformation>) {
+abstract class Polygon <V: EZCanvasVector>: EZCanvasType {
+    var polygonPath: List<V>
+    var origin = Vector(Deci.ZERO,Deci.ZERO)
+    constructor (polygonPath: List<V>, transformations: List<Transformation>? = null) {
         this.polygonPath = polygonPath
-        transformations.forEach { transformation ->
+        transformations?.forEach { transformation ->
             when (transformation) {
-                is Rotate -> this.polygonPath.forEach { vector -> vector.rotate(transformation.degrees, transformation.about) }
-                is Translate -> this.translation.translate(transformation.to)
+                is Rotate -> this.polygonPath.forEach { vector -> vector.rotate(transformation.degrees) }
+                is Translate -> this.origin.translate(transformation.to)
             }
         }
     }
@@ -138,13 +144,13 @@ abstract class Polygon: EZCanvasType {
             var bottomMostCoordinate: Deci? = null
             var leftMostCoordinate: Deci? = null
             var rightMostCoordinate: Deci? = null
+            val boundsTracker = Vector(Deci.ZERO, Deci.ZERO)
             this.polygonPath.forEach { vector ->
-                val translatedVector = Vector(vector.x, vector.y)
-                translatedVector.translate(this.translation)
-                topMostCoordinate = topMostCoordinate?.let { if (it < translatedVector.y) translatedVector.y else it }?: translatedVector.y
-                bottomMostCoordinate = bottomMostCoordinate?.let { if (it > translatedVector.y) translatedVector.y else it }?: translatedVector.y
-                leftMostCoordinate = leftMostCoordinate?.let { if (it > translatedVector.x) translatedVector.x else it }?: translatedVector.x
-                rightMostCoordinate = rightMostCoordinate?.let { if (it < translatedVector.x) translatedVector.x else it}?: translatedVector.x
+                boundsTracker.translate(vector)
+                topMostCoordinate = topMostCoordinate?.let { if (it < boundsTracker.y) boundsTracker.y else it }?: boundsTracker.y
+                bottomMostCoordinate = bottomMostCoordinate?.let { if (it > boundsTracker.y) boundsTracker.y else it }?: boundsTracker.y
+                leftMostCoordinate = leftMostCoordinate?.let { if (it > boundsTracker.x) boundsTracker.x else it }?: boundsTracker.x
+                rightMostCoordinate = rightMostCoordinate?.let { if (it < boundsTracker.x) boundsTracker.x else it}?: boundsTracker.x
             }
             return Bounds(
                 topMostCoordinate = topMostCoordinate!!,
@@ -156,14 +162,15 @@ abstract class Polygon: EZCanvasType {
     }
 }
 class SolidPolygon (polygonPath: List<EZCanvasVector>,
-                    transformations: List<Transformation>,
-                    val color: Color): Polygon(polygonPath, transformations)
+                    transformations: List<Transformation>? = null,
+                    val color: Color): Polygon<EZCanvasVector>(polygonPath, transformations)
 class ColorVector (x: Deci, y: Deci, val color: Color): EZCanvasVector(x,y)
 
-class OutlinedPolygon (val colorVectorPath: List<ColorVector>,
-                       transformations: List<Transformation>,
-                       val thiccness: Dp): Polygon(colorVectorPath, transformations)
-class ColorArc (radius: Deci, center: Vector, startDegrees: Deci, sweepDegrees: Deci, val color: Color, val thiccness: Dp): EZCanvasArc(radius, center, startDegrees, sweepDegrees)
+class OutlinedPolygon (
+    polygonPath: List<ColorVector>,
+    val thiccness: Dp,
+    transformations: List<Transformation>? = null): Polygon<ColorVector>(polygonPath, transformations)
+class ColorArc (radius: Deci, center: Vector, startDegrees: Deci, sweepDegrees: Deci, val color: Color, val thiccness: Dp): EZCanvasArc(radius = radius, center = center, startDegrees =  startDegrees, sweepDegrees = sweepDegrees)
 sealed interface FitType
 enum class AutoFit: FitType {
     ALL
@@ -185,12 +192,23 @@ data class PercentageFit (
 fun EZCanvas (draw: List<EZCanvasType>, fitType: FitType) {
     if (draw.isNotEmpty()) {
         fun getDrawingBounds (): Bounds {
+            // TODO: translate the coordinates using the origin. the point of the origin is so they are relative to each other
             var topMostCoordinate: Deci? = null
             var bottomMostCoordinate: Deci? = null
             var leftMostCoordinate: Deci? = null
             var rightMostCoordinate: Deci? = null
             draw.forEach { type ->
-                type.getBounds()?.let { polygonBounds ->
+                type.getBounds()?.let { untranslatedBounds ->
+                    val translation = when (type) {
+                        is EZCanvasArc -> type.center
+                        is Polygon<*> -> type.origin
+                    }
+                    val polygonBounds = Bounds(
+                        bottomMostCoordinate = untranslatedBounds.bottomMostCoordinate + translation.y,
+                        topMostCoordinate = untranslatedBounds.topMostCoordinate + translation.y,
+                        leftMostCoordinate = untranslatedBounds.leftMostCoordinate + translation.x,
+                        rightMostCoordinate = untranslatedBounds.rightMostCoordinate + translation.x
+                    )
                     topMostCoordinate =
                         topMostCoordinate?.let { if (polygonBounds.topMostCoordinate > it) polygonBounds.topMostCoordinate else it }
                             ?: polygonBounds.topMostCoordinate
@@ -213,7 +231,16 @@ fun EZCanvas (draw: List<EZCanvasType>, fitType: FitType) {
             )
         }
         Canvas (
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .border(
+                    border = BorderStroke(
+                        width = 5.dp,
+                        color = Color.Black
+                    )
+                )
+                .clipToBounds()
+                .padding(if (fitType == AutoFit.ALL) 50.dp else 0.dp)
         ) {
             val scalar: Deci
             val canvasSlope = Deci(size.height.toDouble()) / Deci(size.width.toDouble())
@@ -243,42 +270,33 @@ fun EZCanvas (draw: List<EZCanvasType>, fitType: FitType) {
             // Scale
             draw.forEach { type ->
                 when (type) {
-                    is Polygon -> {
+                    is Polygon<*> -> {
                         type.polygonPath.forEach { vector -> vector.scale(scalar) }
-                        type.translation.scale(scalar)
+                        type.origin.scale(scalar)
                     }
-                    is Arc -> type.center.scale(scalar)
-                    else -> {}
+                    is Arc -> {
+                        type.center.scale(scalar)
+                        type.radius *= scalar
+                    }
                 }
             }
             // Translate center of drawings to center of canvas
             val drawingCenter = Vector(
-                totalDrawingBounds.rightMostCoordinate.minus(totalDrawingBounds.leftMostCoordinate).div(Deci(2)),
-                totalDrawingBounds.topMostCoordinate.minus(totalDrawingBounds.bottomMostCoordinate).div(Deci(2))
+                totalDrawingBounds.rightMostCoordinate.minus(totalDrawingBounds.leftMostCoordinate).div(Deci(2)).plus(totalDrawingBounds.leftMostCoordinate),
+                totalDrawingBounds.topMostCoordinate.minus(totalDrawingBounds.bottomMostCoordinate).div(Deci(2)).plus(totalDrawingBounds.bottomMostCoordinate)
             )
+            drawingCenter.scale(scalar)
             val centerTranslation = Vector(
                 Deci(center.x.toDouble()).minus(drawingCenter.x),
                 Deci(center.y.toDouble()).minus(drawingCenter.y)
             )
             draw.forEach { type ->
                 when (type) {
-                    is Polygon -> {
-                        type.polygonPath.forEach { vector -> vector.translate(centerTranslation) }
-                        type.translation.translate(centerTranslation)
+                    is Polygon<*> -> {
+//                        type.polygonPath.forEach { vector -> vector.translate(centerTranslation) }
+                        type.origin.translate(centerTranslation)
                     }
                     is Arc -> type.center.translate(centerTranslation)
-                    else -> {}
-                }
-            }
-            // Flip drawings about the y of the centers
-            draw.forEach { type ->
-                when (type) {
-                    is Polygon -> {
-                        type.polygonPath.forEach { vector -> vector.translate(Vector(Deci.ZERO, vector.y - (vector.y - drawingCenter.y) * Deci(2) )) }
-                        type.translation.translate(Vector(Deci.ZERO, type.translation.y - (type.translation.y - drawingCenter.y) * Deci(2)))
-                    }
-                    is Arc -> type.center.translate(Vector(Deci.ZERO, type.center.y - (type.center.y - drawingCenter.y) * Deci(2)))
-                    else -> {}
                 }
             }
             // Draw
@@ -286,12 +304,12 @@ fun EZCanvas (draw: List<EZCanvasType>, fitType: FitType) {
                 when (type) {
                     is ColorArc -> drawArc(
                         color = type.color,
-                        startAngle = -type.startDegrees.toFloat(),
-                        sweepAngle = -type.sweepDegrees.toFloat(),
+                        startAngle = type.startDegrees.toFloat(),
+                        sweepAngle = type.sweepDegrees.toFloat(),
                         useCenter = false,
                         topLeft = Offset(
-                            type.center.x.toFloat() + type.radius.toFloat(),
-                            type.center.y.toFloat() + type.radius.toFloat()
+                            type.center.x.toFloat() - type.radius.toFloat(),
+                            type.center.y.toFloat() - type.radius.toFloat()
                         ),
                         size = Size(
                             type.radius.toFloat() * 2,
@@ -300,20 +318,21 @@ fun EZCanvas (draw: List<EZCanvasType>, fitType: FitType) {
                         style = Stroke(type.thiccness.toPx())
                     )
                     is OutlinedPolygon -> {
-                        val origin = Vector(type.translation.x, type.translation.y)
-                        type.colorVectorPath.forEach { vector ->
+                        val currentCoordinate = Vector(type.origin.x, type.origin.y)
+                        type.polygonPath.forEach { vector ->
+                            val start = Vector(currentCoordinate.x, currentCoordinate.y)
+                            currentCoordinate.translate(vector)
                             drawLine(
                                 color = vector.color,
-                                start = Offset(origin.x.toFloat(), origin.y.toFloat()),
-                                end = Offset(vector.x.toFloat(), vector.y.toFloat()),
+                                start = Offset(start.x.toFloat(), start.y.toFloat()),
+                                end = Offset(currentCoordinate.x.toFloat(), currentCoordinate.y.toFloat()),
                                 strokeWidth = type.thiccness.toPx()
                             )
-                            origin.translate(vector)
                         }
                     }
                     is SolidPolygon -> {
                         val path = Path()
-                        val currentCoordinate = Vector(type.translation.x, type.translation.y)
+                        val currentCoordinate = Vector(type.origin.x, type.origin.y)
                         path.moveTo(currentCoordinate.x.toFloat(), currentCoordinate.y.toFloat())
                         type.polygonPath.forEach { vector ->
                             currentCoordinate.translate(vector)

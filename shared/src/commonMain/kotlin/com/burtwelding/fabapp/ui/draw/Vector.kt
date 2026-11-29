@@ -18,14 +18,12 @@ open class Vector (
         this.x += to.x
         this.y += to.y
     }
-    /**
-     * I'm forcing the "about" to force you to think about that (no pun intended), cuz it's easy to forget, plus it's easy to assume that it's rotating around it's center (spoiler: that's a lot harder than it seems).
-     * If the shape is already relative to an origin without translation, then just set about = Vector(0,0)
-     */
-    fun rotate (degrees: Deci, about: Vector) {
+    fun rotate (degrees: Deci) {
         val radians = convertDegreesToRadians(degrees)
-        this.x = (this.x - about.x) * cos(radians) - (this.y - about.y) * sin(radians)
-        this.y = (this.x - about.x) * sin(radians) + (this.y - about.y) * cos(radians)
+        val newX = this.x * cos(radians) - this.y * sin(radians)
+        val newY = this.x * sin(radians) + this.y * cos(radians)
+        this.x = newX
+        this.y = newY
     }
     fun scale (scalar: Deci) {
         this.x *= scalar

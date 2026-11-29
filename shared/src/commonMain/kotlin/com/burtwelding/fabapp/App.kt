@@ -28,6 +28,10 @@ fun App() {
     ) {
         val screenHeightPx = constraints.maxHeight
         if (screenHeightPx > 0f) {
+            // This is to force the same density on all devices. Makes development a HELL of a lot easier.
+            // This helps avoid having to spend +300% time developing UI to accommodate scaling settings on devices, particularly fonts
+            // Basically, just make all fonts as big as you can, making sure it looks the same for all devices, so I'm not finnicking for hours seeing if it looks good on all densities. Sorry man, that is a complete waste of time. Get a bigger phone if you can't read stuff.
+            // I just imagine a meme where an old man is complaining he can't read anything on their tiny phone, and right next to him are large phones that he could have just gotten instead but "but it doesn't fit in my pocket!". It's insane to me that someone would prefer something fits in their pocket and having terrible UX over being able to read to accommodate their bad vision. If (and when) I have bad vision I would 100% get the biggest phone and just figure out how to carry it around; that always beats doing the boomer open-mouth face trying to read shit on a tiny phone, scrolling every 5 words to read a paragraph. Otherwise, sounds like a YOU problem.
             val globalDensity = screenHeightPx / 1280f
             CompositionLocalProvider(
                 value = LocalDensity provides Density(

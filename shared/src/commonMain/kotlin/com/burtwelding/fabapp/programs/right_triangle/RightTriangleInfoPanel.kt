@@ -119,7 +119,7 @@ fun RightTriangleInfoPanel () {
                                         getOperand(firstOperandType),
                                         getOperand(secondOperandType)
                                     ).calculation
-                                    RightTriangleData.rightTriangleCalculation = calculation
+                                    RightTriangleData.calculation = calculation
                                     numbers[RightTriangleOperandType.RISE] = Number(calculation[RightTriangleOperandType.RISE]?: error("yoooooooo the rise calculation is null!!"))
                                     numbers[RightTriangleOperandType.RUN] = Number(calculation[RightTriangleOperandType.RUN]?: error("yoooooooo the RUN calculation is null!!"))
                                     numbers[RightTriangleOperandType.DIAGONAL] = Number(calculation[RightTriangleOperandType.DIAGONAL]?: error("yoooooooo the DIAGONAL calculation is null!!"))

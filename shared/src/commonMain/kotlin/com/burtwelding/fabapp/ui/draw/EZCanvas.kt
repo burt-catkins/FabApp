@@ -2,6 +2,7 @@ package com.burtwelding.fabapp.ui.draw
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -27,14 +28,6 @@ sealed interface EZCanvasType {
     fun getBounds (): Bounds?
 }
 sealed interface Transformation
-abstract class EZCanvasVector (x: Deci, y: Deci): Vector(x,y) {
-//    override fun getBounds() = Bounds(
-//        leftMostCoordinate = Deci.ZERO,
-//        rightMostCoordinate = x,
-//        bottomMostCoordinate = Deci.ZERO,
-//        topMostCoordinate = y
-//    )
-}
 abstract class EZCanvasArc (radius: Deci, center: Vector, startDegrees: Deci, sweepDegrees: Deci): Arc(radius = radius, center = center, startDegrees = startDegrees, sweepDegrees = sweepDegrees), EZCanvasType {
     private fun getLeftmostDegree () =
         if (withinArcRange(Deci(180)))
@@ -108,7 +101,6 @@ abstract class EZCanvasArc (radius: Deci, center: Vector, startDegrees: Deci, sw
                     Deci(180) - (angle2.mod(Deci(180)))
             (if (angle1y < angle2y) angle1 else angle2) - Deci(90)
         }
-    // TODO: TEST THIS SHIT!!!
     override fun getBounds () = Bounds(
         topMostCoordinate = sin(convertDegreesToRadians(getTopMostDegree())).times(this.radius),
         bottomMostCoordinate = sin(convertDegreesToRadians(getBottomMostDegree())).times(this.radius),
@@ -124,10 +116,10 @@ data class Bounds (
     val leftMostCoordinate: Deci,
     val rightMostCoordinate: Deci
 )
-abstract class Polygon <V: EZCanvasVector>: EZCanvasType {
-    var polygonPath: List<V>
+abstract class Polygon : EZCanvasType {
+    var polygonPath: List<Vector>
     var origin = Vector(Deci.ZERO,Deci.ZERO)
-    constructor (polygonPath: List<V>, transformations: List<Transformation>? = null) {
+    constructor (polygonPath: List<Vector>, transformations: List<Transformation>? = null) {
         this.polygonPath = polygonPath
         transformations?.forEach { transformation ->
             when (transformation) {
@@ -161,15 +153,14 @@ abstract class Polygon <V: EZCanvasVector>: EZCanvasType {
         }
     }
 }
-class SolidPolygon (polygonPath: List<EZCanvasVector>,
+class SolidPolygon (polygonPath: List<Vector>,
                     transformations: List<Transformation>? = null,
-                    val color: Color): Polygon<EZCanvasVector>(polygonPath, transformations)
-class ColorVector (x: Deci, y: Deci, val color: Color): EZCanvasVector(x,y)
+                    val color: Color): Polygon(polygonPath, transformations)
+class ColorVector (x: Deci, y: Deci, val color: Color): Vector(x,y)
 
-class OutlinedPolygon (
-    polygonPath: List<ColorVector>,
-    val thiccness: Dp,
-    transformations: List<Transformation>? = null): Polygon<ColorVector>(polygonPath, transformations)
+class OutlinedPolygon (val colorPolygonPath: List<ColorVector>,
+                       transformations: List<Transformation>? = null,
+                       val thiccness: Dp): Polygon(colorPolygonPath, transformations)
 class ColorArc (radius: Deci, center: Vector, startDegrees: Deci, sweepDegrees: Deci, val color: Color, val thiccness: Dp): EZCanvasArc(radius = radius, center = center, startDegrees =  startDegrees, sweepDegrees = sweepDegrees)
 sealed interface FitType
 enum class AutoFit: FitType {
@@ -183,16 +174,19 @@ data class PercentageFit (
      * Since you're already drawing stuff with vectors before you feed them into the EZCanvas, just save the key vector and give it here. EZ.
      */
     val keyVector: Vector,
-    val percentage: Deci
+    val percentage: Int
 ): FitType
 /**
  * All types assume a shared origin. A list of vectors assumes a PATH where the first vector starts at the origin and the rest go tip-to-tail. This was chosen as it is just largely easier to draw things this way. There may be a future change that gives you an option to, instead, base all vectors from the origin. Do be aware that using Scale Transformations is pointless if you are fitting to the canvas.
  */
 @Composable
-fun EZCanvas (draw: List<EZCanvasType>, fitType: FitType) {
+fun EZCanvas (draw: List<EZCanvasType>,
+              fitType: FitType,
+              outlineColor: Color = Color.Black,
+              outlineSize: Dp = 10.dp,
+              backgroundColor: Color = Color(0.1f, 0.1f, 0.1f)) {
     if (draw.isNotEmpty()) {
         fun getDrawingBounds (): Bounds {
-            // TODO: translate the coordinates using the origin. the point of the origin is so they are relative to each other
             var topMostCoordinate: Deci? = null
             var bottomMostCoordinate: Deci? = null
             var leftMostCoordinate: Deci? = null
@@ -201,7 +195,7 @@ fun EZCanvas (draw: List<EZCanvasType>, fitType: FitType) {
                 type.getBounds()?.let { untranslatedBounds ->
                     val translation = when (type) {
                         is EZCanvasArc -> type.center
-                        is Polygon<*> -> type.origin
+                        is Polygon -> type.origin
                     }
                     val polygonBounds = Bounds(
                         bottomMostCoordinate = untranslatedBounds.bottomMostCoordinate + translation.y,
@@ -235,9 +229,12 @@ fun EZCanvas (draw: List<EZCanvasType>, fitType: FitType) {
                 .fillMaxSize()
                 .border(
                     border = BorderStroke(
-                        width = 5.dp,
-                        color = Color.Black
+                        width = outlineSize,
+                        color = outlineColor
                     )
+                )
+                .background(
+                    color = backgroundColor
                 )
                 .clipToBounds()
                 .padding(if (fitType == AutoFit.ALL) 50.dp else 0.dp)
@@ -245,11 +242,11 @@ fun EZCanvas (draw: List<EZCanvasType>, fitType: FitType) {
             val scalar: Deci
             val canvasSlope = Deci(size.height.toDouble()) / Deci(size.width.toDouble())
             val totalDrawingBounds = getDrawingBounds()
-            val totalDrawingBoundsHeight = totalDrawingBounds.topMostCoordinate - totalDrawingBounds.bottomMostCoordinate
-            val totalDrawingBoundsWidth = totalDrawingBounds.rightMostCoordinate - totalDrawingBounds.leftMostCoordinate
             // Get scalar
             when (fitType) {
                 AutoFit.ALL -> {
+                    val totalDrawingBoundsHeight = totalDrawingBounds.topMostCoordinate - totalDrawingBounds.bottomMostCoordinate
+                    val totalDrawingBoundsWidth = totalDrawingBounds.rightMostCoordinate - totalDrawingBounds.leftMostCoordinate
                     val totalDrawingBoundsSlope = totalDrawingBoundsHeight / totalDrawingBoundsWidth
                     scalar =
                         // Wide drawing x skinny canvas
@@ -262,15 +259,15 @@ fun EZCanvas (draw: List<EZCanvasType>, fitType: FitType) {
                 is PercentageFit -> {
                     scalar =
                         if (canvasSlope > Deci.ONE)
-                            size.width / fitType.keyVector.magnitude() * (fitType.percentage / 100)
+                            size.width / fitType.keyVector.magnitude() * (Deci(fitType.percentage) / 100)
                         else
-                            size.height / fitType.keyVector.magnitude() * (fitType.percentage / 100)
+                            size.height / fitType.keyVector.magnitude() * (Deci(fitType.percentage) / 100)
                 }
             }
             // Scale
             draw.forEach { type ->
                 when (type) {
-                    is Polygon<*> -> {
+                    is Polygon -> {
                         type.polygonPath.forEach { vector -> vector.scale(scalar) }
                         type.origin.scale(scalar)
                     }
@@ -281,22 +278,55 @@ fun EZCanvas (draw: List<EZCanvasType>, fitType: FitType) {
                 }
             }
             // Translate center of drawings to center of canvas
-            val drawingCenter = Vector(
-                totalDrawingBounds.rightMostCoordinate.minus(totalDrawingBounds.leftMostCoordinate).div(Deci(2)).plus(totalDrawingBounds.leftMostCoordinate),
-                totalDrawingBounds.topMostCoordinate.minus(totalDrawingBounds.bottomMostCoordinate).div(Deci(2)).plus(totalDrawingBounds.bottomMostCoordinate)
-            )
-            drawingCenter.scale(scalar)
+            val drawingCenter: Vector
+            when (fitType) {
+                AutoFit.ALL -> {
+                    drawingCenter = Vector(
+                        totalDrawingBounds.rightMostCoordinate.minus(totalDrawingBounds.leftMostCoordinate).div(Deci(2)).plus(totalDrawingBounds.leftMostCoordinate),
+                        totalDrawingBounds.topMostCoordinate.minus(totalDrawingBounds.bottomMostCoordinate).div(Deci(2)).plus(totalDrawingBounds.bottomMostCoordinate)
+                    )
+                    drawingCenter.scale(scalar)
+                }
+                is PercentageFit -> {
+                    drawingCenter = Vector(Deci.ZERO, Deci.ZERO)
+                }
+            }
             val centerTranslation = Vector(
                 Deci(center.x.toDouble()).minus(drawingCenter.x),
                 Deci(center.y.toDouble()).minus(drawingCenter.y)
             )
             draw.forEach { type ->
                 when (type) {
-                    is Polygon<*> -> {
-//                        type.polygonPath.forEach { vector -> vector.translate(centerTranslation) }
+                    is Polygon -> {
                         type.origin.translate(centerTranslation)
                     }
                     is Arc -> type.center.translate(centerTranslation)
+                }
+            }
+            // Flip the y's of all drawing vectors
+            draw.forEach { type ->
+                when (type) {
+                    is Polygon -> {
+                        type.polygonPath.forEach { vector -> vector.y = -vector.y}
+                    }
+                    else -> {}
+                }
+            }
+            // Flip the origins about the center y of the canvas
+            draw.forEach { type ->
+                when (type) {
+                    is Polygon -> type.origin.translate(
+                        Vector(
+                            Deci.ZERO,
+                            Deci(center.y.toDouble()).minus(type.origin.y).times(Deci(2))
+                        )
+                    )
+                    is Arc -> type.center.translate(
+                        Vector(
+                            Deci.ZERO,
+                            Deci(center.y.toDouble()).minus(type.center.y).times(Deci(2))
+                        )
+                    )
                 }
             }
             // Draw
@@ -304,8 +334,8 @@ fun EZCanvas (draw: List<EZCanvasType>, fitType: FitType) {
                 when (type) {
                     is ColorArc -> drawArc(
                         color = type.color,
-                        startAngle = type.startDegrees.toFloat(),
-                        sweepAngle = type.sweepDegrees.toFloat(),
+                        startAngle = -type.startDegrees.toFloat(),
+                        sweepAngle = -type.sweepDegrees.toFloat(),
                         useCenter = false,
                         topLeft = Offset(
                             type.center.x.toFloat() - type.radius.toFloat(),
@@ -319,7 +349,7 @@ fun EZCanvas (draw: List<EZCanvasType>, fitType: FitType) {
                     )
                     is OutlinedPolygon -> {
                         val currentCoordinate = Vector(type.origin.x, type.origin.y)
-                        type.polygonPath.forEach { vector ->
+                        type.colorPolygonPath.forEach { vector ->
                             val start = Vector(currentCoordinate.x, currentCoordinate.y)
                             currentCoordinate.translate(vector)
                             drawLine(

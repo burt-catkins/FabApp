@@ -63,7 +63,7 @@ fun NumberText (decimal: String?,
                             drawContent()
                             val barWidth = maxOf(numeratorWidthPx, denominatorWidthPx)
                             if (barWidth > 0f) {
-                                val strokePx = size.height * 0.05f
+                                val strokePx = size.height * 0.025f
                                 val startX = (size.width - barWidth) / 2f
                                 drawLine(
                                     color = fontColor,

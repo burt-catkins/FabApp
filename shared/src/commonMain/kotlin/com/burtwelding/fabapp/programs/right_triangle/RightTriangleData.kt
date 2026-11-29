@@ -14,7 +14,7 @@ object RightTriangleData {
         numbers.clear()
     }
 
-    var rightTriangleCalculation by mutableStateOf(
+    var calculation by mutableStateOf(
         RightTriangleCalculator(
             operand1 = RightTriangleCalculator.Rise(Deci.ONE),
             operand2 = RightTriangleCalculator.Run(Deci.ONE),

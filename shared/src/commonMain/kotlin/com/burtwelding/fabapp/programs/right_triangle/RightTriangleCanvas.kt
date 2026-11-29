@@ -1,105 +1,86 @@
 package com.burtwelding.fabapp.programs.right_triangle
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.burtwelding.fabapp.darken
 import com.burtwelding.fabapp.gray
+import com.burtwelding.fabapp.ui.draw.AutoFit
+import com.burtwelding.fabapp.ui.draw.ColorArc
+import com.burtwelding.fabapp.ui.draw.ColorVector
+import com.burtwelding.fabapp.ui.draw.EZCanvas
+import com.burtwelding.fabapp.ui.draw.OutlinedPolygon
+import com.burtwelding.fabapp.ui.draw.Vector
+import deci.operators.minus
+import deci.operators.plus
+import deci.operators.times
+import org.kimplify.deci.Deci
 import org.kimplify.deci.extension.toFloat
-import kotlin.math.min
 
 @Composable
 fun RightTriangleCanvas () {
-    Canvas (
-        modifier = Modifier.fillMaxSize()
-    ) {
-        val run = RightTriangleData.rightTriangleCalculation[RightTriangleOperandType.RUN]?.toFloat()?: error("man i tried to like draw the run but its fugging null! what da hell!")
-        val rise = RightTriangleData.rightTriangleCalculation[RightTriangleOperandType.RISE]?.toFloat()?: error("what goin on here man the fugging rise is null! im tryna draw it! bruh!")
-        val canvasPadding = 0.8f
-        val canvasRatio = size.height / size.width
-        val triangleRatio = rise / run
-        val maxLineIsRise = triangleRatio > canvasRatio
-        val maxHeight = size.height * canvasPadding
-        val maxWidth = size.width * canvasPadding
-        val runScaled =
-            if (maxLineIsRise)
-                maxWidth * (canvasRatio / triangleRatio)
-            else
-                maxWidth
-        val riseScaled =
-            if (maxLineIsRise)
-                maxHeight
-            else
-                maxHeight * (triangleRatio / canvasRatio)
-        val squarePoint = Offset(
-            center.x - runScaled / 2,
-            center.y + riseScaled / 2
-        )
-        val bottomPoint = Offset(
-            center.x + runScaled / 2,
-            center.y + riseScaled / 2
-        )
-        val topPoint = Offset(
-            center.x - runScaled / 2,
-            center.y - riseScaled / 2
-        )
-        val topAngle = RightTriangleData.rightTriangleCalculation[RightTriangleOperandType.TOP_ANGLE]?.toFloat()?: error("yo what??? the top angle null! how can I draw a top angle arc when its null! what the hell man!")
-        val bottomAngle = RightTriangleData.rightTriangleCalculation[RightTriangleOperandType.BOTTOM_ANGLE]?.toFloat()?: error("bruh! the bottom angle null! i cant draw that shit! fix it!")
-        val lineThiccnessNormal = 15f
-        val lineThiccnessSmallest = 5f
-        val lineThiccness = (lineThiccnessSmallest + (lineThiccnessNormal - lineThiccnessSmallest) * (min(topAngle, bottomAngle) / 45.0)).dp.toPx() // (lineThiccnessMinimum + lineThiccnessMaximumScalar * min(topAngle, bottomAngle) / 45).dp.toPx()
-        val smallestFractionOfLineForRadius = 5
-        val biggestFractionOfLineForRadius = 2
-        val bottomRadius = (runScaled / (biggestFractionOfLineForRadius + ((smallestFractionOfLineForRadius - biggestFractionOfLineForRadius) * (min(bottomAngle, topAngle) / 45))))
-        val bottomArcPoint = Offset(
-            bottomPoint.x - bottomRadius,
-            bottomPoint.y - bottomRadius
-        )
-        val topRadius = (riseScaled / (biggestFractionOfLineForRadius + ((smallestFractionOfLineForRadius - biggestFractionOfLineForRadius) * (min(bottomAngle, topAngle) / 45))))
-        val topArcPoint = Offset(
-            topPoint.x - topRadius,
-            topPoint.y - topRadius
-        )
-        drawArc(
-            color = RightTriangleOperandType.BOTTOM_ANGLE.color.darken(0.25f).gray(0.3f),
-            startAngle = -180f,
-            sweepAngle = bottomAngle,
-            useCenter = false,
-            topLeft = bottomArcPoint,
-            size = Size(bottomRadius * 2, bottomRadius * 2),
-            style = Stroke(lineThiccness)
-        )
-        drawArc(
-            color = RightTriangleOperandType.TOP_ANGLE.color.darken(0.25f).gray(0.3f),
-            startAngle = 90f,
-            sweepAngle = -topAngle,
-            useCenter = false,
-            topLeft = topArcPoint,
-            size = Size(topRadius * 2, topRadius * 2),
-            style = Stroke(lineThiccness)
-        )
-        drawLine( // Run
-            RightTriangleOperandType.RUN.color.darken(0.25f).gray(0.3f),
-            squarePoint,
-            bottomPoint,
-            lineThiccness
-        )
-        drawLine( // Rise
-            RightTriangleOperandType.RISE.color.darken(0.25f).gray(0.3f),
-            squarePoint,
-            topPoint,
-            lineThiccness
-        )
-        drawLine( // Diagonal
-            RightTriangleOperandType.DIAGONAL.color.darken(0.25f).gray(0.3f),
-            bottomPoint,
-            topPoint,
-            lineThiccness
+    val rise = RightTriangleData.calculation[RightTriangleOperandType.RISE]
+    val run = RightTriangleData.calculation[RightTriangleOperandType.RUN]
+    val bottomAngle = RightTriangleData.calculation[RightTriangleOperandType.BOTTOM_ANGLE]
+    val topAngle = RightTriangleData.calculation[RightTriangleOperandType.TOP_ANGLE]
+    if (rise != null && run != null && bottomAngle != null && topAngle != null) {
+        val colorDarken = 0.3f
+        val colorGray = 0.3f
+        val angleHardness = (if (topAngle < bottomAngle) topAngle else bottomAngle).div(Deci(45))
+        val minimumLineThiccness = 6
+        val maximumLineThiccness = 12
+        val lineThiccness = (minimumLineThiccness + (maximumLineThiccness - minimumLineThiccness) * angleHardness).toFloat().dp
+        val biggestRelativeRadius = 0.5f
+        val smallestRelativeRadius = 0.25f
+        val radiusCoefficient = (smallestRelativeRadius + (biggestRelativeRadius - smallestRelativeRadius).times(1f - angleHardness))
+        val bottomRadius = radiusCoefficient.times(run)
+        val topRadius = radiusCoefficient.times(rise)
+        EZCanvas(
+            draw = listOf(
+                // Bottom angle
+                ColorArc(
+                    radius = bottomRadius,
+                    center = Vector(run, Deci.ZERO),
+                    startDegrees = Deci(180).minus(bottomAngle),
+                    sweepDegrees = bottomAngle,
+                    color = RightTriangleOperandType.BOTTOM_ANGLE.color.darken(colorDarken).gray(colorGray),
+                    thiccness = lineThiccness
+                ),
+                // Top angle
+                ColorArc(
+                    radius = topRadius,
+                    center = Vector(Deci.ZERO, rise),
+                    startDegrees = Deci(270),
+                    sweepDegrees = topAngle,
+                    color = RightTriangleOperandType.TOP_ANGLE.color.darken(colorDarken).gray(colorGray),
+                    thiccness = lineThiccness
+                ),
+                OutlinedPolygon(
+                    colorPolygonPath = listOf(
+                        // Run
+                        ColorVector(
+                            x = run,
+                            y = Deci.ZERO,
+                            color = RightTriangleOperandType.RUN.color.darken(colorDarken).gray(colorGray)
+                        ),
+                        // Diagonal
+                        ColorVector(
+                            x = -run,
+                            y = rise,
+                            color = RightTriangleOperandType.DIAGONAL.color.darken(colorDarken).gray(colorGray)
+
+                        ),
+                        // Rise
+                        ColorVector(
+                            x = Deci.ZERO,
+                            y = -rise,
+                            color = RightTriangleOperandType.RISE.color.darken(colorDarken).gray(colorGray)
+                        )
+                    ),
+                    thiccness = lineThiccness
+                )
+            ),
+            fitType = AutoFit.ALL
         )
     }
 }

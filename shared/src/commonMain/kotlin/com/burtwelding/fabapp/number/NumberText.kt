@@ -37,6 +37,7 @@ fun NumberText (decimal: String?,
                 roundResult: RoundResult?) {
     var numeratorWidthPx by remember { mutableFloatStateOf(0f) }
     var denominatorWidthPx by remember { mutableFloatStateOf(0f) }
+    var numeratorHeightPx by remember { mutableFloatStateOf(0f) }
     BoxWithConstraints (
         modifier = Modifier
             .fillMaxSize(),
@@ -63,7 +64,7 @@ fun NumberText (decimal: String?,
                             drawContent()
                             val barWidth = maxOf(numeratorWidthPx, denominatorWidthPx)
                             if (barWidth > 0f) {
-                                val strokePx = size.height * 0.025f
+                                val strokePx = numeratorHeightPx * 0.075f
                                 val startX = (size.width - barWidth) / 2f
                                 drawLine(
                                     color = fontColor,
@@ -91,13 +92,14 @@ fun NumberText (decimal: String?,
                             textAlign = TextAlign.Center,
                             onTextLayout = { result ->
                                 numeratorWidthPx = result.size.width.toFloat()
+                                numeratorHeightPx = result.size.height.toFloat()
                             }
                         )
                     }
                     Box (
                         modifier = Modifier
                             .weight(0.4f),
-                        contentAlignment = Alignment.BottomCenter
+                        contentAlignment = Alignment.TopCenter
                     ) {
                         // Denominator
                         Text(

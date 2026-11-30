@@ -42,6 +42,7 @@ class Number {
         is Deci -> other
         is Number -> other.toDeci()
         is kotlin.Number -> Deci(other.toString())
+        null -> null
         else -> error("bro over here tryna compare a Number to a non-number. Bruh! what u doin!")
     }
     fun sin () = toDeci().sin()
